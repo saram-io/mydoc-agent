@@ -8,6 +8,7 @@ from pathlib import Path
 from prompt_toolkit import PromptSession
 from prompt_toolkit.history import FileHistory
 from prompt_toolkit.formatted_text import HTML
+from prompt_toolkit.completion import PathCompleter, NestedCompleter
 
 app = typer.Typer(help="Personal Document Management CLI")
 md = MarkItDown()
@@ -15,7 +16,7 @@ md = MarkItDown()
 def convert_file(file_path: Path, output_dir: Optional[Path] = None):
     """Converts a single file to markdown."""
     try:
-        result = md.convert(str(file_path))
+        result = md.convert(str(file_path), escape_underscores=False, escape_asterisks=False)
         md_content = result.text_content
         
         # Determine output path
@@ -41,6 +42,10 @@ def handle_convert(args: List[str]):
         path: Path = typer.Argument(..., help="Path to the file or directory to convert"),
         output: Optional[Path] = typer.Option(None, "--output", "-o", help="Directory to save the converted markdown files")
     ):
+        # Expand user path (~)
+        path = path.expanduser()
+        if output:
+            output = output.expanduser()
         if not path.exists():
             typer.echo(f"Error: Path '{path}' does not exist.", err=True)
             return
@@ -49,7 +54,17 @@ def handle_convert(args: List[str]):
             convert_file(path, output)
         elif path.is_dir():
             typer.echo(f"Converting directory: {path}")
-            extensions = {".pdf", ".docx", ".pptx", ".xlsx", ".html", ".csv"}
+            # MarkItDown supports a wide range of formats
+            extensions = {
+                # Documents
+                ".pdf", ".docx", ".pptx", ".xlsx", ".csv", ".html", ".txt",
+                # Images (OCR)
+                ".jpg", ".jpeg", ".png", ".bmp",
+                # Audio (Transcription)
+                ".mp3", ".wav", ".m4a",
+                # Others
+                ".zip" # MarkItDown can handle zip files of docs
+            }
             for file in path.iterdir():
                 if file.suffix.lower() in extensions:
                     convert_file(file, output)
@@ -71,7 +86,16 @@ def show_help():
     typer.echo("  /quit, /exit                   - Exit the CLI tool\n")
 
 def interactive_shell():
-    session = PromptSession(history=FileHistory(os.path.expanduser("~/.mydoc_history")))
+    completer = NestedCompleter.from_nested_dict({
+        '/convert': PathCompleter(expanduser=True),
+        '/help': None,
+        '/quit': None,
+        '/exit': None,
+    })
+    session = PromptSession(
+        history=FileHistory(os.path.expanduser("~/.mydoc_history")),
+        completer=completer
+    )
     typer.secho("Personal Document Management CLI (Interactive Mode)", fg=typer.colors.CYAN, bold=True)
     typer.echo("Type /help for available commands, or /quit to exit.")
     
@@ -114,6 +138,10 @@ def main(
     """
     if path:
         # Non-interactive mode
+        path = path.expanduser()
+        if output:
+            output = output.expanduser()
+        
         if not path.exists():
             typer.echo(f"Error: Path '{path}' does not exist.", err=True)
             raise typer.Exit(code=1)
@@ -121,7 +149,11 @@ def main(
         if path.is_file():
             convert_file(path, output)
         elif path.is_dir():
-            extensions = {".pdf", ".docx", ".pptx", ".xlsx", ".html", ".csv"}
+            typer.echo(f"Converting directory: {path}")
+            extensions = {
+                ".pdf", ".docx", ".pptx", ".xlsx", ".csv", ".html", ".txt",
+                ".jpg", ".jpeg", ".png", ".bmp", ".mp3", ".wav", ".m4a", ".zip"
+            }
             for file in path.iterdir():
                 if file.suffix.lower() in extensions:
                     convert_file(file, output)
