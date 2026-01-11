@@ -9,31 +9,45 @@ A powerful, interactive command-line tool to manage personal documents, starting
 - **Batch Processing**: Convert entire directories of documents with a single command.
 - **Rich Command Line**: Built with `prompt_toolkit` for history and `typer` for robust command parsing.
 
-## � Pro Tip: Custom Alias
+## 🛠️ Installation
 
-For even quicker access, you can create an alias in your shell configuration (`.zshrc` or `.bash_profile`).
+The best way for the public to install and use this tool is via **`uv tool`** or **`pipx`**, which installs it in an isolated environment and makes the `mydoc` command globally available.
 
-Add this line to your config file:
+### Using uv (Recommended)
+
+```bash
+uv tool install git+https://github.com/saram-io/mydoc-agent.git
+```
+
+### Using pipx
+
+```bash
+pipx install git+https://github.com/saram-io/mydoc-agent.git
+```
+
+---
+
+## 💡 Pro Tip: Custom Alias (Development)
+
+If you are developing locally, you can create an alias in your shell configuration (`.zshrc` or `.bash_profile`):
 
 ```bash
 alias mydoc='uv run --project /Users/duklee/mydoc-agent python /Users/duklee/mydoc-agent/main.py'
 ```
 
-Then you can simply run:
-
-```bash
-mydoc
-```
+---
 
 ## 📖 Usage
 
 ### Interactive Mode (Recommended)
 
-Start the interactive shell:
+Start the interactive shell simply by running:
 
 ```bash
-uv run python main.py
+mydoc
 ```
+
+(Or `uv run python main.py` during development)
 
 Inside the shell, use the following commands:
 
@@ -53,7 +67,7 @@ Inside the shell, use the following commands:
 You can also run conversions directly from your shell:
 
 ```bash
-uv run python main.py <path_to_document_or_directory>
+mydoc <path_to_document_or_directory>
 ```
 
 ## 📂 Supported Formats
